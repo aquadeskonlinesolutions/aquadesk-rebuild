@@ -293,6 +293,52 @@ UI:
 Process: no automated test suite exists; testing = tsc + eslint (baseline
 1 error + 6 warnings) + build + the local stand-in (Working practices).
 
+## Latest update: Dietary flag on Divers cards + Diver Detail (2026-12-18) — LIVE
+
+**Shipped:** aquadesk-app `master` = `0184cb6` (pushed). **No migration, no stored
+data touched** (computed from `divers.food_allergies`, nothing written). Live
+Cloudflare version `4b6f5f31-f297-427d-aa76-4873f82cd879`, `BUILD_ID
+dA8J6kxYilQEK2B2eq74X` (match confirmed on aquadesk.online and /staff, old BUILD_ID
+`TCWPa-…` gone). Rollback target (code only): `09797abb-48d4-4c97-9208-5451d1660f76`.
+Kill switch `NEXT_PUBLIC_SUBSCRIPTION_TAB_ENABLED` checked still `false` before build.
+- **What it does:** `src/lib/dietary.ts` is the ONE place that decides whether a
+  diver is flagged (`dietaryText()`) and shortens badge text (`shortenDietary()`).
+  Divers cards (`DiverCard.tsx`) show a teal "🍽 Dietary: …" badge, shortened to 24
+  chars; tap expands / hover (`title`) shows all of it; the tap doesn't tick the
+  card's select checkbox. Diver Detail (`FlagsBanner.tsx`) shows a teal banner "🍽
+  Dietary Restriction / Food Allergy: <full text>", recomputed every render so an
+  edit/clear in Edit Diver Info updates it at once. `divers/data.ts` now selects
+  `food_allergies` and sets `card.dietary`.
+- **Not flagged:** empty/blank, punctuation-only, and exact none-like answers
+  (case, spacing and trailing punctuation ignored): none, no, non, nil, 0, n/a, na,
+  nothing, "-", no allergies, none known, n/a (none), not applicable. Matching is
+  on the WHOLE answer, so "no pork" / "no seafood" stay flagged. To add a phrase,
+  edit `NONE_LIKE` in `dietary.ts` only.
+- **Read-only count on production (2026-12-18, rolled back, no data changed):**
+  491 divers; 373 null, 65 blank, 53 with text; 28 distinct values. By centre with
+  text: Divergems 48 of 168, Dive Nation 3 of 256, Package Test 1, Demo 1, Test Dive
+  Center 0. None-like found: no x11, none x6, non x3, 0 x1, nil x1 (the list above
+  was extended with `non` and `0`). Everything else is a real restriction or a
+  preference ("spicy", "not spicy please", "meat" are flagged on purpose — MK can
+  trim if the badge gets noisy). Real-data note: Divergems accounts for most flags.
+- **Tested:** tsc clean, eslint clean on the 4 files. The old local stand-in
+  (PostgREST + fake gateway) had been wiped, so NOT run. Instead a component
+  harness (scratchpad, not in the repo): esbuild-bundled the REAL `DiverCard` +
+  `FlagsBanner` + `dietary.ts`, the app's real Tailwind CSS, driven by Playwright in
+  the installed headless Chromium — all 28 real values + 13 edge cases flagged/not
+  flagged as expected, tap expand/collapse, checkbox untouched, live edit
+  (vegan → None → Peanuts), badge colours, phone-width screenshots, no console
+  errors. NOT tested end to end against a database or logged in; MK checks on
+  Test Dive Center.
+- **Gotchas:** (1) Windows PowerShell 5.1 `Get-Content` shows UTF-8 `…` as `â€¦` —
+  a display artefact; check bytes (`xxd`) or use the Read tool before "fixing"
+  encoding. The files were fine. (2) `@tailwindcss/postcss` is ESM-only: load it
+  with dynamic `import()`. (3) Component-harness recipe is reusable when the stand-in
+  is missing: esbuild with `nodePaths` = app node_modules, `tsconfig` = app's, stubs for
+  `next/link` and the server-actions file, `playwright-core` installed in the scratchpad.
+- **Open:** `.claude/launch.json` in aquadesk-app is untracked (left alone). The
+  Dietary flag is not on Scheduling / Boat Manifest / staff crew page (not asked).
+
 ## Latest update: "How did you find us?" + Food Allergies / Dietary Restrictions (2026-12-17) — LIVE
 
 **Shipped:** aquadesk-app `master` = `ef536dd`; root `2de9a50`; migration **064**
