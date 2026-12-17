@@ -293,6 +293,38 @@ UI:
 Process: no automated test suite exists; testing = tsc + eslint (baseline
 1 error + 6 warnings) + build + the local stand-in (Working practices).
 
+## Latest update: "How did you find us?" + Food Allergies / Dietary Restrictions (2026-12-17) — LIVE
+
+**Shipped:** aquadesk-app `master` = `ef536dd`; root `2de9a50`; migration **064**
+applied on production 2026-12-17 (MK approved; DB password given in chat, used via
+env var for the session only, not stored). Live Cloudflare version
+`09797abb-48d4-4c97-9208-5451d1660f76`, `BUILD_ID TCWPa-4bEvbfqGoskPqlz` (match
+confirmed on aquadesk.online and /staff, old BUILD_ID `i6ZqmrsndhOtQJ5zxij7j` gone).
+Rollback target (code only): `102381b8-e92d-4510-9b9a-48a830499b3a`. Backup + baseline:
+`D:\aquadesk-backups\divers-backup-pre064-2026-12-17T10-56-31-971Z.json` (490 divers;
+after 064 the old columns hash identically, 490 registrations, 0 answers, grants same).
+- **064 (additive):** `divers.referral_source` (facebook, instagram, tiktok, google,
+  friend, hotel, walk_in, other) + `referral_source_other` (only with `other`, 1-200
+  chars), both nullable, CHECK constraints (they guard the staff Edit path, which writes
+  the table directly). **064 is now the latest `submit_diver_registration`** = 063
+  verbatim + the two fields: invalid value raises, text trimmed/capped at 200, text kept
+  only for `other`. Returning diver: a blank answer KEEPS the earlier answer, a filled
+  one replaces it (and switching away from Other clears the text). No backfill; the
+  signed `diver_registrations` snapshot does NOT get the field; no report/export (MK).
+  Rollback block is in the file; it destroys collected answers, so prefer code-only
+  rollback once real answers exist.
+- **App:** shared list `src/lib/referralSources.ts` (registration end of step 5, Diver
+  Detail "Found us via" - "Not recorded" for old divers, Edit Diver Info + server check
+  in `saveDiverProfile`). Food Allergies label is now "Food Allergies / Dietary
+  Restrictions" everywhere (registration, Edit modal, Diver Detail), hint "Please
+  specify.", placeholder "e.g. Peanuts, vegan — leave blank if none"; same
+  `food_allergies` column, no data change.
+- **Tested:** stand-in (embedded Postgres 17, replay 001-064): 30/30 checks incl.
+  rollback; tsc + eslint clean on touched files. **Not browser-tested by Claude**; MK
+  tests the form, Diver Detail and Edit modal himself (no test divers created).
+- **Deploy note:** wrangler's OAuth login had expired; MK re-ran `wrangler login`
+  (user-wide, works from any folder) as aquadeskonline@gmail.com.
+
 ## Latest update: Package Test cleanup, nitrox rule, /staff wording (2026-10-25) — LIVE
 
 **Shipped:** aquadesk-app `master` = `5e10378`; root `97da725`; migration **063**
